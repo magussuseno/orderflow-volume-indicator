@@ -57,3 +57,10 @@ footer { color:var(--muted); font-size:11px; padding:8px 12px 14px; text-align:c
   .brand small { display:none; }
   .symform input { width:120px; }
 }
+
+.alarmset { border-top:1px solid var(--line); }
+.alarmbanner { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:50; display:flex; gap:14px; align-items:center; background:#3b0d0d; border:2px solid #ef4444; border-radius:10px; padding:10px 14px; box-shadow:0 6px 24px rgba(0,0,0,.6); max-width:94vw; animation:pulse 1s infinite alternate; }
+.alarmbanner b { color:#fecaca; }
+.alarmbanner #alarmText { font-size:13px; }
+.alarmbanner button { background:#ef4444; border-color:#fca5a5; color:#fff; font-weight:700; white-space:nowrap; }
+@keyframes pulse { from { box-shadow:0 0 0 0 rgba(239,68,68,.7);} to { box-shadow:0 0 0 10px rgba(239,68,68,0);} }

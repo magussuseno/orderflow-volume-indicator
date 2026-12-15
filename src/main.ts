@@ -7,6 +7,7 @@ import {
   bubbleThreshold, notional, median, deltaSignals, detectAbsorption, formatCompact, barStart,
 } from './core';
 import { backfill, symbolExists, TradeStream, Status } from './feed';
+import { WebAlarm } from './alarm';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -361,6 +362,9 @@ function renderLog() {
     `<li><span class="t">${fmtTS(s.time)} WIB</span><span class="tag ${s.bullish ? 'bull' : 'bear'}">${s.text}${s.type === 'ABSORPTION_BUY' ? ' ▲' : s.type === 'ABSORPTION_SELL' ? ' ▼' : ''}</span><span>${s.detail}</span></li>`).join('');
 }
 
+const alarm = new WebAlarm(() => state.symbol);
+(window as any).__alarm = alarm;
+
 function beep(bullish: boolean) {
   if (!state.sound) return;
   try {
@@ -382,7 +386,7 @@ function addSignal(s: Signal, barTime: number, silent = false) {
   if (lastSame && barTime > lastSame.barTime && barTime - lastSame.barTime < COOLDOWN_BARS * state.tf) return;
   state.signals.push({ ...s, barTime });
   if (state.signals.length > 300) state.signals.shift();
-  if (!silent) beep(s.bullish);
+  if (!silent) alarm.onSignal(s, state.trades.length ? state.trades[state.trades.length - 1].price : s.price);
   renderLog();
 }
 
@@ -521,12 +525,7 @@ $('tfChips').addEventListener('click', (e) => {
   updateStats();
 });
 $('settingsBtn').addEventListener('click', () => $('settings').classList.toggle('hidden'));
-$('soundBtn').addEventListener('click', () => {
-  state.sound = !state.sound;
-  $('soundBtn').textContent = state.sound ? '🔔 Suara' : '🔕 Suara';
-  $('soundBtn').classList.toggle('active', state.sound);
-  if (state.sound) beep(true);
-});
+
 $<HTMLSelectElement>('topPct').addEventListener('change', (e) => { state.topPct = +(e.target as HTMLSelectElement).value; recomputeBubbleThreshold(); });
 $<HTMLInputElement>('usdMin').addEventListener('input', (e) => { state.usdMin = +(e.target as HTMLInputElement).value || 0; recomputeBubbleThreshold(); });
 $<HTMLSelectElement>('profRange').addEventListener('change', (e) => { state.profRange = (e.target as HTMLSelectElement).value as any; state.profileDirty = true; });

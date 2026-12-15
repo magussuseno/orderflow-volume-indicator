@@ -33,7 +33,7 @@
         <button data-tf="60">1m</button>
         <button data-tf="300">5m</button>
       </div>
-      <button id="soundBtn" class="toggle" title="Suara saat sinyal baru">🔕 Suara</button>
+      <button id="soundBtn" class="toggle" title="Alarm saat sinyal baru">🔕 Alarm</button>
       <button id="settingsBtn" class="toggle">⚙ Pengaturan</button>
     </div>
   </header>
@@ -65,6 +65,28 @@
     <label><input id="showBubbles" type="checkbox" checked /> Bubble</label>
     <label><input id="showProfile" type="checkbox" checked /> Profil</label>
     <label><input id="showSignals" type="checkbox" checked /> Label sinyal</label>
+  </section>
+
+  <div id="alarmBanner" class="alarmbanner hidden" role="alert">
+    <div><b id="alarmTitle">ALARM</b><div id="alarmText"></div></div>
+    <button id="alarmStop">⏹ Matikan alarm</button>
+  </div>
+
+  <section class="settings alarmset" id="alarmSettings">
+    <b>Alarm sinyal</b>
+    <label><input id="alOn" type="checkbox" /> Alarm aktif</label>
+    <label><input id="alAbs" type="checkbox" checked /> ABSORPTION AT HVN</label>
+    <label><input id="alPos" type="checkbox" /> POSITIVE DELTA</label>
+    <label><input id="alNeg" type="checkbox" /> NEGATIVE DELTA</label>
+    <label><input id="alUp" type="checkbox" /> DELTA UPTRENDING</label>
+    <label><input id="alDown" type="checkbox" /> DELTA DOWNTRENDING</label>
+    <label><input id="alSound" type="checkbox" checked /> Suara berulang</label>
+    <label><input id="alVib" type="checkbox" checked /> Getar</label>
+    <label>Jeda ulang (menit) <input id="alCool" type="number" min="0" max="240" step="1" value="5" /></label>
+    <button id="alNotif">&#128276; Izinkan notifikasi</button>
+    <button id="alTest">&#9654; Tes alarm</button>
+    <span id="alStatus" class="muted"></span>
+    <span class="muted">Alarm web hanya berbunyi selama halaman ini terbuka (tab boleh di latar belakang, tetapi browser bisa memperlambatnya). Untuk alarm saat layar mati, gunakan aplikasi Android.</span>
   </section>
 
   <main>
