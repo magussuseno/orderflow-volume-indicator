@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errs = []; page.on('pageerror', e => errs.push(e.message));
+await page.goto('http://localhost:5180/');
+const snap = () => page.evaluate(() => { const s = window.__of.state; return { sym: s.symbol, tf: s.tf, trades: s.trades.length, live: s.liveCount, bars: s.bars.length, nodes: s.nodes.map(n => (n.isPoc?'POC ':'HVN ') + n.pctOfPoc.toFixed(0) + '%'), signals: s.signals.length, status: document.getElementById('stStatus').textContent }; });
+await page.waitForFunction(() => window.__of && window.__of.state.liveCount > 0, null, { timeout: 120000 });
+await page.click('#symbolChips button[data-sym=SOLUSDT]');
+await page.waitForTimeout(15000); console.log('SOL', JSON.stringify(await snap()));
+await page.fill('#symInput', 'xrpusdt'); await page.click('#symForm button');
+await page.waitForTimeout(15000); console.log('XRP', JSON.stringify(await snap()));
+await page.click('#tfChips button[data-tf="300"]');
+await page.waitForTimeout(3000); console.log('XRP 5m', JSON.stringify(await snap()));
+await page.fill('#symInput', 'NOTACOIN'); await page.click('#symForm button');
+await page.waitForTimeout(4000); console.log('bad', JSON.stringify(await snap()), await page.textContent('#loading'));
+console.log('errors', errs);
+await browser.close();

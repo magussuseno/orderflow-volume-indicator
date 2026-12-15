@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>Order Flow Volume Indicator – BTCUSDT</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◉</span>
+      <div>
+        <h1>Order Flow Volume</h1>
+        <small>Binance Spot · data publik real-time · hanya analisis</small>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="chips" id="symbolChips">
+        <button data-sym="BTCUSDT" class="active">BTC</button>
+        <button data-sym="ETHUSDT">ETH</button>
+        <button data-sym="SOLUSDT">SOL</button>
+        <button data-sym="BNBUSDT">BNB</button>
+      </div>
+      <form id="symForm" class="symform" autocomplete="off">
+        <input id="symInput" placeholder="Simbol lain, mis. XRPUSDT" maxlength="20" />
+        <button type="submit">OK</button>
+      </form>
+      <div class="chips" id="tfChips">
+        <button data-tf="30" class="active">30d</button>
+        <button data-tf="60">1m</button>
+        <button data-tf="300">5m</button>
+      </div>
+      <button id="soundBtn" class="toggle" title="Suara saat sinyal baru">🔕 Suara</button>
+      <button id="settingsBtn" class="toggle">⚙ Pengaturan</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats">
+    <div><span>Simbol</span><b id="stSymbol">BTCUSDT</b></div>
+    <div><span>Harga</span><b id="stPrice">–</b></div>
+    <div><span>Status</span><b id="stStatus" class="warn">Memuat…</b></div>
+    <div><span>Trade</span><b id="stTrades">0</b></div>
+    <div><span>CVD</span><b id="stCvd">–</b></div>
+    <div><span>Delta bar</span><b id="stDelta">–</b></div>
+    <div><span>Ambang bubble</span><b id="stBubble">–</b></div>
+  </section>
+
+  <section class="settings hidden" id="settings">
+    <label>Bubble: tampilkan <select id="topPct">
+      <option value="0.1" selected>top 0,1%</option>
+      <option value="0.25">top 0,25%</option>
+      <option value="0.5">top 0,5%</option>
+      <option value="1">top 1%</option>
+      <option value="2">top 2%</option>
+      <option value="5">top 5%</option>
+    </select> trade terbesar</label>
+    <label>atau nilai min. USD <input id="usdMin" type="number" min="0" step="any" placeholder="otomatis" /></label>
+    <label>Profil volume <select id="profRange">
+      <option value="visible" selected>rentang terlihat</option>
+      <option value="session">seluruh data dimuat</option>
+    </select></label>
+    <label><input id="showBubbles" type="checkbox" checked /> Bubble</label>
+    <label><input id="showProfile" type="checkbox" checked /> Profil</label>
+    <label><input id="showSignals" type="checkbox" checked /> Label sinyal</label>
+  </section>
+
+  <main>
+    <div class="chartwrap" id="chartwrap">
+      <div id="chart"></div>
+      <canvas id="overlay"></canvas>
+      <div id="loading" class="loading">Mengambil data Binance…</div>
+    </div>
+
+    <div class="panels">
+      <section class="panel">
+        <h2>Sinyal <small id="sigCount"></small></h2>
+        <ul id="signalLog" class="log"><li class="muted">Belum ada sinyal.</li></ul>
+      </section>
+      <section class="panel">
+        <h2>Level POC / HVN</h2>
+        <table id="nodeTable" class="nodes"><thead><tr><th>Level</th><th>Harga</th><th>% POC</th><th>Beli</th></tr></thead><tbody></tbody></table>
+      </section>
+      <section class="panel legend">
+        <h2>Legenda</h2>
+        <ul>
+          <li><i class="sw buy"></i><i class="sw sell"></i> <b>Candle</b>: harga per bar (30d/1m/5m), dibentuk dari trade.</li>
+          <li><i class="bub buy"></i><i class="bub sell"></i> <b>Bubble</b>: trade besar. Hijau = beli agresif, merah = jual agresif. Ukuran ∝ nilai USD (harga × qty). Default: top 0,1% nilai trade (bisa diubah di Pengaturan).</li>
+          <li><i class="sw sell"></i><i class="sw buy"></i> <b>Profil volume</b> (kanan): volume per level harga. Merah = level di atas harga sekarang, hijau = di bawah.</li>
+          <li><i class="band poc"></i> <b>POC</b>: level dengan volume terbesar. <i class="band hvn"></i> <b>HVN</b>: puncak volume lokal (high volume node).</li>
+          <li><b>Persen pada pita</b> = volume pita node ÷ volume pita POC × 100 (POC = 100%). Angka "beli" = porsi volume beli agresif di pita itu.</li>
+          <li><i class="sw buy"></i><i class="sw sell"></i> <b>CVD</b> (panel bawah): candle dari kumulatif delta (volume beli agresif − jual agresif) per bar.</li>
+          <li><b>POSITIVE / NEGATIVE DELTA</b>: delta bar tertutup ≥ 2,5× median |delta| 30 bar terakhir. Sinyal sejenis tidak diulang dalam 6 bar.</li>
+          <li><b>DELTA UPTRENDING</b>: dalam 10 bar, CVD naik jelas sementara harga datar/turun (divergensi bullish). <b>DELTA DOWNTRENDING</b>: kebalikannya.</li>
+          <li><b>ABSORPTION AT HVN</b>: dalam 60 detik terakhir di dekat POC/HVN, ≥ 62% volume dari satu sisi agresif dan volume ≥ 1,5× median volume bar, tetapi harga bertahan (ditutup di sisi berlawanan dari rentang). Label hijau = jual diserap pembeli, merah = beli diserap penjual.</li>
+          <li class="muted">Sisi agresif: flag <code>m</code> Binance. m=true → pembeli adalah maker → trade adalah JUAL agresif.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <footer>Data: Binance public API (aggTrades). Tidak ada order, posisi, atau fitur trading. Bukan saran keuangan.</footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

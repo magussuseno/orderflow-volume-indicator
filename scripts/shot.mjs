@@ -1,0 +1,22 @@
+import { chromium } from 'playwright';
+const url = process.argv[2] || 'http://localhost:5179/';
+const wait = +(process.argv[3] || 60000);
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const logs = [];
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ': ' + m.text()); });
+page.on('pageerror', e => logs.push('pageerror: ' + e.message));
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__of && window.__of.state.trades.length > 0, null, { timeout: 120000 });
+const snap = () => page.evaluate(() => { const s = window.__of.state; return { trades: s.trades.length, live: s.liveCount, lastId: s.lastId, bars: s.bars.length, nodes: s.nodes.length, signals: s.signals.length, status: document.getElementById('stStatus').textContent, price: document.getElementById('stPrice').textContent, bubble: document.getElementById('stBubble').textContent }; });
+console.log('loaded', JSON.stringify(await snap()));
+const t0 = Date.now();
+while (Date.now() - t0 < wait) { await page.waitForTimeout(15000); console.log('t+' + Math.round((Date.now()-t0)/1000) + 's', JSON.stringify(await snap())); }
+await page.screenshot({ path: process.argv[4] || 'screenshot.png', fullPage: true });
+const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await m.goto(url, { waitUntil: 'load' });
+await m.waitForFunction(() => window.__of && window.__of.state.trades.length > 0, null, { timeout: 120000 });
+await m.waitForTimeout(8000);
+await m.screenshot({ path: process.argv[5] || 'screenshot-mobile.png', fullPage: true });
+console.log('logs', logs.slice(0, 20));
+await browser.close();
